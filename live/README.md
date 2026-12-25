@@ -11,6 +11,7 @@ The page on both phones is the same: `live/phone.html`. Each phone can start its
 - Local preview only.
 - Raw camera frames stay on the phone and are never sent.
 - Manual WebRTC offer/answer pairing with no third-party signaling.
+- Data-channel open wait, timeout, diagnostics, and explicit pairing reset.
 - No ICE servers, STUN, TURN, or external service.
 - Explicit exchange enable/disable.
 - Heartbeat, stale-link, and fault status.
@@ -134,6 +135,18 @@ The same page is used on both phones:
 
 The data channel sends only heartbeat, observation, and fault status messages. It never sends raw frames.
 
+The app waits up to 10 seconds for the data channel to open. If it does not open, the peer is marked `FAULT` with `data channel did not open`.
+
+Use **Reset pairing** after a failed attempt, then create a fresh offer.
+
+For physical phones:
+
+- Put both phones on the same Wi-Fi network.
+- Disable VPNs and guest-network isolation.
+- Keep both phones on the same local network.
+- If the data channel does not open, the current host-candidate-only design cannot cross NAT or different networks.
+- No STUN/TURN or external signaling service is included.
+
 See `manual-pairing-test.md` for a reproducible two-tab test with synthetic/manual observations.
 
 ## Calibration
@@ -205,6 +218,7 @@ Exact local results from the current workspace:
 - Browser check: the live page rendered with `FAULT`, `UNPAIRED`, and `RISK UNAVAILABLE`.
 - Browser model check: the local runtime and YOLOv8n ONNX model loaded; a generated 640x640 gray input produced real model inference with zero vehicle detections.
 - Browser two-tab check: manual offer/answer pairing produced `CONNECTED` on both tabs and heartbeat exchange was observed. A stale-heartbeat fault was also observed.
+- Deterministic peer tests cover data-channel open wait, timeout, send gating, and pairing reset.
 
 Local tests cover:
 

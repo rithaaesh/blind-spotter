@@ -63,9 +63,11 @@ const elements = Object.fromEntries(
     'answer-json',
     'enable-exchange',
     'disable-exchange',
+    'reset-pairing',
     'confirm-local-recovery',
     'confirm-recovery',
     'exchange-status',
+    'pairing-diagnostics',
     'risk-card',
     'risk-display',
     'risk-detail',
@@ -205,6 +207,8 @@ function render() {
 
   elements['exchange-status'].textContent =
     `Exchange: ${exchangeEnabled ? 'ENABLED' : 'DISABLED'}`;
+  elements['pairing-diagnostics'].textContent =
+    `Pairing diagnostics: state=${peerState}; channel=${pairing.channelOpen ? 'open' : 'not-open'}; ice=${pairing.pc?.iceConnectionState ?? 'unknown'}`;
   elements['calibration-status'].textContent =
     calibration
       ? `Calibration: APPLIED (${calibration.calibrationId})`
@@ -756,20 +760,41 @@ async function applyAnswer() {
   }
 }
 
-function enableExchange() {
-  exchangeEnabled = true;
-  peerFreshness.start(Date.now());
-  clearInterval(heartbeatTimer);
-  heartbeatTimer = setInterval(sendHeartbeat, 750);
-  sendHeartbeat();
-  logEvent('Exchange explicitly enabled');
-  render();
+async function enableExchange() {
+  try {
+    await pairing.waitForChannelOpen(10000);
+    exchangeEnabled = true;
+    peerFreshness.start(Date.now());
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = setInterval(sendHeartbeat, 750);
+    sendHeartbeat();
+    logEvent('Exchange explicitly enabled');
+    render();
+  } catch (error) {
+    exchangeEnabled = false;
+    peerFailure(error.message);
+  }
 }
 
 function disableExchange() {
   exchangeEnabled = false;
   clearInterval(heartbeatTimer);
   logEvent('Exchange explicitly disabled');
+  render();
+}
+
+function resetPairing() {
+  exchangeEnabled = false;
+  clearInterval(heartbeatTimer);
+  pairing.reset();
+  peerState = 'unpaired';
+  peerFaultReason = 'manual pairing required';
+  peerObservation = null;
+  peerObservationReceivedAtMs = null;
+  peerHeartbeat = null;
+  peerRecoveryAvailable = false;
+  peerClockEstimator.invalidate();
+  logEvent('Pairing reset');
   render();
 }
 
@@ -780,8 +805,21 @@ const pairing = new PeerPairing({
       peerFaultReason = 'connected; waiting for heartbeat';
       peerFreshness.start(Date.now());
       logEvent('Data channel connected');
-    } else if (state === 'failed' || state === 'disconnected' || state === 'closed') {
+    } else if (
+      state === 'failed' ||
+      state === 'disconnected' ||
+      state === 'closed' ||
+      state === 'ice-failed' ||
+      state === 'ice-disconnected' ||
+      state === 'channel-error'
+    ) {
       peerFailure(`link ${state}`);
+    } else {
+      peerState = state;
+      peerFaultReason =
+        state === 'connecting'
+          ? 'waiting for data channel'
+          : `link ${state}`;
     }
     render();
   },
@@ -808,6 +846,7 @@ elements['accept-offer'].addEventListener('click', acceptOffer);
 elements['apply-answer'].addEventListener('click', applyAnswer);
 elements['enable-exchange'].addEventListener('click', enableExchange);
 elements['disable-exchange'].addEventListener('click', disableExchange);
+elements['reset-pairing'].addEventListener('click', resetPairing);
 elements['confirm-local-recovery'].addEventListener(
   'click',
   confirmLocalRecovery,

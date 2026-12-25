@@ -15,6 +15,8 @@
       this.pc = null;
       this.channel = null;
       this.state = 'unpaired';
+      this.channelOpen = false;
+      this.openWaiters = [];
     }
 
     _newPeerConnection() {
@@ -23,8 +25,25 @@
       }
       const pc = new RTCPeerConnection({ iceServers: [] });
       pc.addEventListener('connectionstatechange', () => {
+        if (
+          pc.connectionState === 'connected' &&
+          (!this.channel || this.channel.readyState !== 'open')
+        ) {
+          this.state = 'connecting';
+          this.onStateChange(this.state);
+          return;
+        }
         this.state = pc.connectionState;
         this.onStateChange(this.state);
+      });
+      pc.addEventListener('iceconnectionstatechange', () => {
+        if (
+          pc.iceConnectionState === 'failed' ||
+          pc.iceConnectionState === 'disconnected'
+        ) {
+          this.state = `ice-${pc.iceConnectionState}`;
+          this.onStateChange(this.state);
+        }
       });
       pc.addEventListener('datachannel', (event) => {
         this._attachChannel(event.channel);
@@ -34,16 +53,63 @@
 
     _attachChannel(channel) {
       this.channel = channel;
+      this.channelOpen = channel.readyState === 'open';
+      if (this.channelOpen) this._resolveOpenWaiters();
       channel.addEventListener('open', () => {
+        this.channelOpen = true;
         this.state = 'connected';
         this.onStateChange(this.state);
+        this._resolveOpenWaiters();
       });
       channel.addEventListener('close', () => {
+        this.channelOpen = false;
         this.state = 'closed';
+        this.onStateChange(this.state);
+      });
+      channel.addEventListener('error', () => {
+        this.channelOpen = false;
+        this.state = 'channel-error';
         this.onStateChange(this.state);
       });
       channel.addEventListener('message', (event) => {
         this.onMessage(event.data);
+      });
+    }
+
+    _resolveOpenWaiters() {
+      for (const waiter of this.openWaiters) {
+        clearTimeout(waiter.timer);
+        waiter.resolve();
+      }
+      this.openWaiters = [];
+    }
+
+    waitForChannelOpen(timeoutMs = 10000) {
+      if (this.channelOpen) return Promise.resolve();
+      if (!this.channel) {
+        return Promise.reject(new Error('data channel was not created'));
+      }
+      if (
+        this.channel.readyState === 'closed' ||
+        this.channel.readyState === 'closing'
+      ) {
+        return Promise.reject(new Error('data channel is closed'));
+      }
+      if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+        return Promise.reject(new TypeError('channel timeout must be positive'));
+      }
+
+      return new Promise((resolve, reject) => {
+        const waiter = {
+          resolve,
+          reject,
+          timer: null,
+        };
+        waiter.timer = setTimeout(() => {
+          this.openWaiters = this.openWaiters.filter((item) => item !== waiter);
+          reject(new Error('data channel did not open before timeout'));
+        }, timeoutMs);
+        this.openWaiters.push(waiter);
       });
     }
 
@@ -88,18 +154,30 @@
     }
 
     send(messageText) {
-      if (!this.channel || this.channel.readyState !== 'open') {
+      if (!this.channel || !this.channelOpen || this.channel.readyState !== 'open') {
         throw new Error('data channel is not open');
       }
       this.channel.send(messageText);
     }
 
-    close() {
+    close({ notify = true } = {}) {
       if (this.channel) this.channel.close();
       if (this.pc) this.pc.close();
       this.channel = null;
       this.pc = null;
+      this.channelOpen = false;
       this.state = 'closed';
+      for (const waiter of this.openWaiters) {
+        clearTimeout(waiter.timer);
+        waiter.reject(new Error('pairing was reset'));
+      }
+      this.openWaiters = [];
+      if (notify) this.onStateChange(this.state);
+    }
+
+    reset() {
+      this.close({ notify: false });
+      this.state = 'unpaired';
       this.onStateChange(this.state);
     }
   }
