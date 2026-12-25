@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blind-turn warning - offline simulation demo</title>
+  <link rel="stylesheet" href="/demo/demo.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">OFFLINE SIMULATION ONLY</p>
+      <h1>Blind-turn warning state demo</h1>
+      <p>This visual demo runs the same deterministic state logic as the tests. It does not detect vehicles, receive camera input, or communicate with hardware.</p>
+    </header>
+
+    <section class="controls" aria-label="Scenario controls">
+      <label for="scenario">Scripted scenario</label>
+      <select id="scenario"></select>
+      <button id="run" type="button">Run scenario</button>
+      <button id="download" type="button">Download event CSV</button>
+    </section>
+
+    <section class="status-grid">
+      <article id="state-card" class="state-card fault">
+        <span>Current state</span>
+        <strong id="state">FAULT</strong>
+        <p id="reason">startup requires explicit confirmed recovery</p>
+      </article>
+      <article>
+        <span>Entry / exit</span>
+        <strong id="counts">0 / 0</strong>
+        <p id="in-bend">in bend: 0</p>
+      </article>
+      <article>
+        <span>Health</span>
+        <strong id="health">unknown / unknown</strong>
+        <p id="latched">fault latched: true</p>
+      </article>
+    </section>
+
+    <section>
+      <h2>Scenario timeline</h2>
+      <p id="scenario-description"></p>
+      <div id="timeline" class="timeline" aria-live="polite"></div>
+    </section>
+
+    <section>
+      <h2>Event log</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time ms</th>
+              <th>Event</th>
+              <th>State</th>
+              <th>Reason</th>
+            </tr>
+          </thead>
+          <tbody id="event-log"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer>
+      <p><strong>Prototype only.</strong> No real detection, accuracy, road deployment, or hardware is represented.</p>
+    </footer>
+  </main>
+
+  <script src="/src/state-machine.js"></script>
+  <script src="/demo/scenarios.js"></script>
+  <script src="/demo/demo.js"></script>
+</body>
+</html>

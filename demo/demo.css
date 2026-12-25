@@ -1,0 +1,89 @@
+:root {
+  color-scheme: dark;
+  font-family: Arial, sans-serif;
+  background: #07111f;
+  color: #e8eef7;
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; }
+
+main {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+}
+
+header, section, footer {
+  margin-bottom: 1.5rem;
+}
+
+.eyebrow {
+  color: #ffcf5c;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.controls {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+select, button {
+  font: inherit;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.4rem;
+  border: 1px solid #51627a;
+  background: #15263a;
+  color: #fff;
+}
+
+button { cursor: pointer; }
+button:hover { background: #203957; }
+
+.status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.status-grid article {
+  background: #111e2e;
+  border: 1px solid #2f4055;
+  border-radius: 0.6rem;
+  padding: 1rem;
+}
+
+.status-grid span { color: #9fb2c8; }
+.status-grid strong { display: block; font-size: 1.35rem; margin-top: 0.35rem; }
+.state-card.fault { border-color: #e25a5a; }
+.state-card.caution { border-color: #5aa9e6; }
+.state-card.vehicle-coming { border-color: #f2b84b; }
+.state-card.opposing-danger { border-color: #ff7a59; }
+.state-card.overdue { border-color: #d46aee; }
+
+.timeline {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.timeline-item {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: #111e2e;
+  border-left: 4px solid #51627a;
+}
+
+.timeline-item.active { border-left-color: #ffcf5c; }
+.timeline-item strong { color: #ffcf5c; }
+
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 0.65rem; border-bottom: 1px solid #34465b; text-align: left; }
+
+footer { color: #9fb2c8; }
