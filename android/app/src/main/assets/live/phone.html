@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Two-phone collision-risk proof of concept</title>
+  <link rel="stylesheet" href="/live/live.css">
+</head>
+<body>
+  <main>
+    <header>
+      <p class="eyebrow">LOCAL PROOF OF CONCEPT — NOT ROAD VALIDATED</p>
+      <h1>Two-phone collision-risk interface</h1>
+      <p>This page is symmetric: use the same page on two phones. It uses each phone's live camera preview and manual WebRTC pairing. Raw frames stay on each phone.</p>
+      <p><strong>Local YOLOv8n ONNX runtime/model files are integrated.</strong> Real phone, calibration, detector accuracy, speed, direction, and road safety remain unvalidated.</p>
+    </header>
+
+    <section class="status-grid">
+      <article id="overall-card" class="fault">
+        <span>Overall safety state</span>
+        <strong id="overall-state">FAULT</strong>
+        <p id="overall-reason">real detector unavailable</p>
+      </article>
+      <article>
+        <span>Camera / processing</span>
+        <strong id="camera-status">STOPPED</strong>
+        <p id="camera-reason">start camera explicitly</p>
+      </article>
+      <article>
+        <span>Peer link</span>
+        <strong id="peer-status">NOT PAIRED</strong>
+        <p id="peer-reason">manual pairing required</p>
+      </article>
+      <article>
+        <span>Risk interface</span>
+        <strong id="risk-status">UNAVAILABLE</strong>
+        <p id="risk-reason">local and peer observations required</p>
+      </article>
+    </section>
+
+    <section>
+      <h2>Camera</h2>
+      <div class="camera-layout">
+        <video id="preview" autoplay muted playsinline></video>
+        <div class="controls">
+          <button id="start-camera" type="button">Start camera</button>
+          <button id="stop-camera" type="button">Stop camera</button>
+          <button id="enable-sound" type="button">Enable sound</button>
+          <p id="detector-status"><strong>Detector:</strong> UNAVAILABLE — load the local runtime/model explicitly.</p>
+          <label>Local runtime URL<input id="runtime-url" value="/live/vendor/onnxruntime/ort.min.js"></label>
+          <label>Local model URL<input id="model-url" value="/live/models/yolov8n.onnx"></label>
+          <label>Model/version<input id="model-version" value="yolov8n-v8.3.0-ultralytics-8.4.256-opset12"></label>
+          <button id="load-detector" type="button">Load local detector</button>
+          <p id="detector-load-status">Detector runtime/model: NOT LOADED</p>
+          <button id="run-generated-test" type="button">Run generated test input</button>
+          <p id="generated-test-status">Generated test: NOT RUN</p>
+          <p><strong>Generated test input:</strong> real ONNX model inference on a local 640x640 gray pattern, not camera or real vehicle evidence.</p>
+          <p><strong>Frames:</strong> on-device only; never sent over the data channel.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Calibration</h2>
+      <p>Calibration is required for geometry. These values must come from a measured camera/view setup. They are not inferred from motion.</p>
+      <div class="form-grid">
+        <label>Calibration ID<input id="calibration-id" value="shared-road-calibration"></label>
+        <label>Camera height (m)<input id="camera-height" type="number" value="1.5" step="0.01"></label>
+        <label>Focal length (px)<input id="focal-length" type="number" value="800" step="1"></label>
+        <label>Horizon Y (px)<input id="horizon-y" type="number" value="180" step="1"></label>
+        <label>Principal X (px)<input id="principal-x" type="number" value="320" step="1"></label>
+        <label>Principal Y (px)<input id="principal-y" type="number" value="240" step="1"></label>
+        <label>Camera offset (m)<input id="camera-offset" type="number" value="0" step="0.1"></label>
+        <label>Road length (m)<input id="road-length" type="number" value="100" step="1"></label>
+        <label>Road axis sign<select id="road-axis-sign"><option value="1">+1</option><option value="-1">-1</option></select></label>
+      </div>
+      <button id="apply-calibration" type="button">Apply calibration</button>
+      <p id="calibration-status">Calibration: NOT APPLIED</p>
+    </section>
+
+    <section>
+      <h2>Synthetic/manual detection input — test only</h2>
+      <p>Paste a labeled detection box to exercise geometry and tracking. This is not a real detection. The source must be <code>manual</code> or <code>synthetic</code>.</p>
+      <textarea id="detection-json" rows="8">{
+  "source": "synthetic",
+  "vehicleId": "test-vehicle",
+  "label": "vehicle",
+  "confidence": 0.9,
+  "box": {"x": 280, "y": 220, "width": 80, "height": 60},
+  "detectorName": "synthetic-test"
+}</textarea>
+      <button id="apply-detection" type="button">Apply synthetic/manual detection</button>
+      <p id="observation-status">Local observation: unavailable</p>
+    </section>
+
+    <section>
+      <h2>Manual WebRTC pairing</h2>
+      <p>There is no third-party signaling. Copy/paste offer and answer JSON manually. No data is sent until exchange is explicitly enabled.</p>
+      <div class="pair-grid">
+        <div>
+          <button id="create-offer" type="button">Create offer</button>
+          <label>Offer JSON<textarea id="offer-json" rows="7"></textarea></label>
+          <button id="apply-answer" type="button">Apply answer</button>
+        </div>
+        <div>
+          <label>Paste offer JSON<textarea id="remote-offer-json" rows="7"></textarea></label>
+          <button id="accept-offer" type="button">Accept offer</button>
+          <label>Answer JSON<textarea id="answer-json" rows="7"></textarea></label>
+        </div>
+      </div>
+      <div class="controls">
+        <button id="enable-exchange" type="button">Enable exchange</button>
+        <button id="disable-exchange" type="button">Disable exchange</button>
+        <button id="confirm-local-recovery" type="button">Confirm local recovery</button>
+        <button id="confirm-recovery" type="button">Confirm peer recovery</button>
+      </div>
+      <p id="exchange-status">Exchange: DISABLED</p>
+    </section>
+
+    <section>
+      <h2>Two-phone risk indication</h2>
+      <p>Risk is calculated only from fresh, valid local and peer observations. Synthetic/manual inputs remain labeled test-only.</p>
+      <article id="risk-card" class="fault">
+        <strong id="risk-display">UNAVAILABLE</strong>
+        <p id="risk-detail">No local and peer observations.</p>
+      </article>
+    </section>
+
+    <section>
+      <h2>Event log</h2>
+      <ul id="event-log" class="event-log"></ul>
+    </section>
+
+    <footer>
+      <p><strong>Prototype only.</strong> This does not validate road use, detection accuracy, speed accuracy, direction, or collision-risk performance.</p>
+    </footer>
+  </main>
+
+  <script src="/src/state-machine.js"></script>
+  <script src="/live/logic.js"></script>
+  <script src="/live/detector.js"></script>
+  <script src="/live/peer.js"></script>
+  <script src="/live/phone.js"></script>
+</body>
+</html>

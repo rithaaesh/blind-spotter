@@ -10,9 +10,14 @@
     "demo": "node demo/server.js",
     "demo:check": "node demo/check.js",
     "observation": "node src/observation-log.js",
+    "live": "node demo/server.js",
+    "live:check": "node live/check.js",
     "test": "node --test"
   },
   "engines": {
     "node": ">=20"
+  },
+  "dependencies": {
+    "onnxruntime-web": "1.31.1"
   }
 }
