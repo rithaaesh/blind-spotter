@@ -422,6 +422,11 @@ async function startCamera() {
     render();
   } catch (error) {
     cameraHealthy = false;
+    if (cameraStream) {
+      for (const track of cameraStream.getTracks()) track.stop();
+    }
+    cameraStream = null;
+    elements.preview.srcObject = null;
     localFailure(error.message, { cameraFailed: true });
   }
 }
@@ -779,6 +784,7 @@ async function enableExchange() {
 function disableExchange() {
   exchangeEnabled = false;
   clearInterval(heartbeatTimer);
+  peerFailure('exchange disabled explicitly');
   logEvent('Exchange explicitly disabled');
   render();
 }
@@ -787,6 +793,7 @@ function resetPairing() {
   exchangeEnabled = false;
   clearInterval(heartbeatTimer);
   pairing.reset();
+  peerFailure('manual pairing required');
   peerState = 'unpaired';
   peerFaultReason = 'manual pairing required';
   peerObservation = null;
